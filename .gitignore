@@ -1,0 +1,13 @@
+*.log
+.DS_Store
+.cache/
+node_modules/
+dist/
+.env
+
+# Source material kept locally, not part of the website
+Portfolio stuff/
+images/
+*.mp4
+*.psd
+manifest.json
