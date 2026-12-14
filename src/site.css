@@ -4,22 +4,19 @@ body { font-family:Inter,system-ui,-apple-system,sans-serif; color:#111113; -web
 a { color:inherit; text-decoration:none; }
 
 /* ── Header ────────────────────────────────────────── */
-.site-header { position:fixed; top:0; left:0; right:0; height:60px; z-index:50; display:flex; align-items:center; justify-content:space-between; gap:16px;
-  padding:0 28px; background:rgba(242,242,243,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid rgba(17,17,19,.08); }
-.site-logo { font-size:20px; font-weight:600; letter-spacing:-.055em; display:flex; align-items:baseline; gap:8px; }
-.site-logo small { font-size:11px; font-weight:500; letter-spacing:0; color:#8d8d93; }
-.site-nav { display:flex; gap:4px; padding:4px; border-radius:999px; background:rgba(17,17,19,.05); }
-.site-nav a { padding:7px 16px; border-radius:999px; font-size:13px; font-weight:500; color:#6b6b72; transition:background .25s, color .25s; }
+.site-header { position:fixed; top:0; left:0; right:0; height:76px; z-index:50; display:flex; align-items:center; justify-content:center;
+  padding:0 20px; background:rgba(242,242,243,.82); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border-bottom:1px solid rgba(17,17,19,.08); }
+.site-nav { display:flex; gap:6px; padding:6px; border-radius:999px; background:rgba(17,17,19,.06); }
+.site-nav a { padding:11px 28px; border-radius:999px; font-size:17px; font-weight:500; letter-spacing:-.01em; color:#6b6b72; transition:background .25s, color .25s; }
 .site-nav a:hover { color:#111113; }
 .site-nav a.is-active { background:#111113; color:#fff; }
-.site-status { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:500; color:#4a4a50; }
-.site-main { position:fixed; top:60px; left:0; right:0; bottom:0; }
+.site-main { position:fixed; top:76px; left:0; right:0; bottom:0; }
 .site-page { position:absolute; inset:0; animation:site-in .6s cubic-bezier(.16,1,.3,1) both; }
 @keyframes site-in { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
 @media (max-width:640px) {
-  .site-header { padding:0 14px; }
-  .site-logo small, .site-status { display:none; }
-  .site-nav a { padding:7px 12px; }
+  .site-header { height:64px; }
+  .site-main { top:64px; }
+  .site-nav a { padding:9px 18px; font-size:15px; }
 }
 .sp { --bg:#f2f2f3; --ink:#111113; --grey:#8d8d93; --line:rgba(17,17,19,.1); --dim:#c9c9ce; --red:#d23a26; --blue:#2f6aa0;
   position:relative; height:100%; overflow-y:auto; overflow-x:hidden; container-type:inline-size;

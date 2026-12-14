@@ -1,4 +1,3 @@
-import { profile } from "~/configs/profile";
 import { useRoute } from "~/router";
 import type { Page } from "~/router";
 import Intro from "~/pages/Intro";
@@ -17,10 +16,6 @@ export default function App() {
   return (
     <>
       <header className="site-header">
-        <a className="site-logo" href="#/">
-          {profile.name}
-          <small>{profile.role}</small>
-        </a>
         <nav className="site-nav" aria-label="Main">
           {NAV.map((item) => (
             <a
@@ -33,9 +28,6 @@ export default function App() {
             </a>
           ))}
         </nav>
-        <span className="site-status">
-          <span className="sp-pulse" /> Available for work
-        </span>
       </header>
 
       <main className="site-main">

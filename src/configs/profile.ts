@@ -14,7 +14,7 @@ export const profile = {
     "Good design starts with paying attention: to people, to culture, to the tiny details that make a thing feel like yours. I work across identity, print and motion, starting every project with better questions and finishing with work that stays after the scroll.",
   location: "Remote / Worldwide",
   availability: "Open to full-time roles & freelance",
-  email: "hello@midahun.design",
+  email: "roblpius28@gmail.com",
   // Put your CV at /public/resume.pdf
   resumeUrl: "/resume.pdf",
   behance: "https://www.behance.net/gallery/251357867/Portfolio-2026",
