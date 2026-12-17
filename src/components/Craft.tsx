@@ -21,8 +21,8 @@ export function Lines({ lines, delay = 0, step = 0.11 }: { lines: ReactNode[]; d
 }
 
 /** A number whose digits roll up into place, each one a beat after the last. */
-export function RollNumber({ value, delay = 0 }: { value: number; delay?: number }) {
-  const digits = String(value).split("");
+export function RollNumber({ value, delay = 0, pad = 0 }: { value: number; delay?: number; pad?: number }) {
+  const digits = String(value).padStart(pad, "0").split("");
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const id = window.setTimeout(() => setShown(true), delay * 1000);
@@ -149,3 +149,16 @@ export function DrawCheck({ size = 14 }: { size?: number }) {
   );
 }
 
+
+/** True while the screen matches a media query, e.g. "(max-width: 720px)". */
+export function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const update = () => setMatches(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, [query]);
+  return matches;
+}

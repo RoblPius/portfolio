@@ -234,25 +234,52 @@ a { color:inherit; text-decoration:none; }
 @media (hover:none) { .sp-ext { opacity:.5; transform:none; } }
 .sp-foot__base { grid-column:1/-1; display:flex; justify-content:space-between; gap:12px; padding-top:18px; border-top:1px solid rgba(255,255,255,.1); font-size:11px; color:rgba(255,255,255,.45); }
 
-/* ── Narrow windows and phones ─────────────────────── */
-/* The Work page box is itself the container the rules below measure, so it can't be
-   targeted from inside them: let it scroll with a plain screen-width rule instead */
-@media (max-width:720px) {
-  .sp-work { overflow-y:auto; -webkit-overflow-scrolling:touch; }
+/* ── Work on phones: a vertical reel ──────────────── */
+.sp-reel-wrap { position:relative; height:100%; }
+.sp-reel { height:100%; overflow-y:auto; scroll-snap-type:y mandatory; overscroll-behavior:contain; scrollbar-width:none; }
+.sp-reel::-webkit-scrollbar { display:none; }
+.sp-reel__slide { position:relative; height:100%; overflow:hidden; scroll-snap-align:start; scroll-snap-stop:always; view-timeline-name:--slide; }
+.sp-reel__visual { position:absolute; left:0; right:0; top:0; bottom:34%;
+  -webkit-mask-image:linear-gradient(to top, transparent, #000 24%); mask-image:linear-gradient(to top, transparent, #000 24%); }
+/* Each project waits as a tilted poster; once it snaps into place the poster gives way to its 3D scene */
+.sp-reel__poster { position:absolute; left:50%; top:54%; width:46%; translate:-50% -50%; rotate:var(--tilt); border-radius:4px; overflow:hidden;
+  box-shadow:0 24px 50px rgba(17,17,19,.22); animation:sp-float 5s ease-in-out infinite alternate;
+  transition:opacity .6s, scale .8s cubic-bezier(.16,1,.3,1), rotate .8s cubic-bezier(.16,1,.3,1); }
+.sp-reel__poster img { display:block; width:100%; height:auto; }
+@keyframes sp-float { to { transform:translateY(-10px); } }
+.sp-reel__slide.is-active .sp-reel__poster { opacity:0; scale:.78; rotate:0deg; transition-delay:.12s; }
+.sp-reel__scene { position:absolute; inset:0; }
+.sp-reel__info { position:absolute; left:20px; right:50px; bottom:calc(24px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+.sp-reel__title { font-size:clamp(40px,12.5cqi,64px); }
+.sp-reel__title button { text-align:left; line-height:inherit; letter-spacing:inherit; }
+.sp-reel__desc { margin:0; font-size:12.5px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+/* Counter that rolls to the current project, a tick rail to jump, and a first-time hint */
+.sp-reel__count { position:absolute; top:14px; left:20px; z-index:3; display:flex; align-items:baseline; gap:6px; pointer-events:none;
+  font-size:30px; font-weight:500; letter-spacing:-.04em; text-shadow:0 0 18px rgba(242,242,243,.95), 0 0 2px rgba(242,242,243,.9); }
+.sp-reel__count > span:last-child { font-size:12px; letter-spacing:0; color:var(--grey); }
+.sp-reel__rail { position:absolute; right:8px; top:50%; translate:0 -50%; z-index:3; display:flex; flex-direction:column; padding:6px 0; border-radius:999px;
+  background:rgba(242,242,243,.72); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); box-shadow:0 0 0 1px rgba(17,17,19,.06); }
+.sp-reel__rail button { display:grid; place-items:center; width:26px; height:19px; }
+.sp-reel__rail span { width:3px; height:7px; border-radius:2px; background:rgba(17,17,19,.18); transition:height .45s cubic-bezier(.16,1,.3,1), background .3s; }
+.sp-reel__rail .is-active span { height:18px; background:var(--ink); }
+.sp-reel__hint { position:absolute; top:22px; right:20px; z-index:3; display:flex; align-items:center; gap:4px; pointer-events:none;
+  font-size:11px; font-weight:500; color:var(--grey); transition:opacity .4s, filter .4s; }
+.sp-reel__hint span { animation:sp-nudge 1.4s ease-in-out infinite; }
+@keyframes sp-nudge { 50% { transform:translateY(-3px); } }
+.sp-reel__hint.is-gone { opacity:0; filter:blur(4px); }
+/* While swiping, the details and the scene travel at different speeds */
+@supports (animation-timeline: view()) {
+  .sp-reel__info { animation:sp-reel-info linear both; animation-timeline:--slide; }
+  .sp-reel__visual { animation:sp-reel-visual linear both; animation-timeline:--slide; }
 }
-@container (max-width:720px) {
-  /* Work: scene on top, details under it, then the project list */
-  .sp-work__layout { grid-template-columns:1fr; grid-template-rows:auto auto; height:auto; }
-  .sp-work__list { padding:24px 20px 28px; }
-  .sp-work__list ul { max-height:none; }
-  .sp-work__stage { order:-1; height:auto; }
-  .sp-work__scene { position:relative; height:300px; }
-  .sp-work__scene { --mask-left:24px; --mask-bottom:30%; }
-  .sp-work__list ul { -webkit-mask-image:none; mask-image:none; }
-  .sp-work__meta { position:relative; left:auto; right:auto; bottom:auto; padding:4px 20px 0; flex-direction:column; align-items:flex-start; gap:14px; }
-  .sp-work__meta p { max-width:none; }
-  .sp-work__hint { top:14px; right:18px; }
+@keyframes sp-reel-info { 0% { opacity:0; transform:translateY(80px); } 50% { opacity:1; transform:none; } 100% { opacity:0; transform:translateY(-60px); } }
+@keyframes sp-reel-visual { 0% { opacity:.25; transform:scale(.86); } 50% { opacity:1; transform:none; } 100% { opacity:0; transform:scale(1.08) translateY(-6%); } }
+@media (prefers-reduced-motion: reduce) {
+  .sp-reel__info, .sp-reel__visual, .sp-reel__poster, .sp-reel__hint span { animation:none !important; }
+}
 
+/* ── Narrow windows and phones ─────────────────────── */
+@container (max-width:720px) {
   /* Project page */
   .sp-proj__head { grid-template-columns:1fr; padding:22px 18px; }
   .sp-masonry { padding:0 18px 30px; columns:2 140px; }

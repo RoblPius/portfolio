@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { projects } from "~/configs/portfolio";
 import type { Preset, Project } from "~/configs/portfolio";
 import { Lightbox, Motion3D, ease } from "~/components/Motion";
-import { Lines, LoadImg, useMagnetic } from "~/components/Craft";
+import { Lines, LoadImg, RollNumber, useMagnetic, useMediaQuery } from "~/components/Craft";
 import { go } from "~/router";
 
 const PRESET_LABEL: Record<Preset, string> = {
@@ -94,12 +95,107 @@ function ProjectView({ project }: { project: Project | null }) {
   );
 }
 
+/**
+ * Phones: one project per screen, swiped vertically like a reel. The project that
+ * snaps into place swaps its cover poster for its live 3D scene.
+ */
+function MobileReel({ active, onActive }: { active: number; onActive: (i: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [moved, setMoved] = useState(false);
+
+  // Open on the project last looked at (e.g. after coming back from one)
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (root) root.scrollTop = active * root.clientHeight;
+    // Only on first show; after that the visitor drives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Whichever slide fills most of the screen is the active one
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) onActive(Number((e.target as HTMLElement).dataset.index));
+      },
+      { root, threshold: 0.6 }
+    );
+    root.querySelectorAll("[data-index]").forEach((slide) => io.observe(slide));
+    return () => io.disconnect();
+  }, [onActive]);
+
+  const jump = (i: number) => ref.current?.scrollTo({ top: i * ref.current.clientHeight, behavior: "smooth" });
+
+  return (
+    <div className="sp-reel-wrap">
+      <div className="sp-reel" ref={ref} onScroll={() => !moved && setMoved(true)}>
+        {projects.map((proj, i) => (
+          <section
+            key={proj.id}
+            data-index={i}
+            className={`sp-reel__slide${i === active ? " is-active" : ""}`}
+            aria-label={`${proj.title}, project ${i + 1} of ${projects.length}`}
+          >
+            <div className="sp-reel__visual">
+              <div className="sp-reel__poster" style={{ "--tilt": `${i % 2 ? 5 : -5}deg` } as CSSProperties}>
+                <img src={proj.cover.thumb} alt="" loading={Math.abs(i - active) < 2 ? "eager" : "lazy"} />
+              </div>
+              {i === active && (
+                <div className="sp-reel__scene sp-enter-scene">
+                  <Motion3D preset={proj.preset} images={proj.images} />
+                </div>
+              )}
+            </div>
+            <div className="sp-reel__info">
+              <div className="sp-work__tag">
+                <span>{proj.category}</span>
+                <span>{proj.year}</span>
+                <span>{proj.images.length} pieces</span>
+              </div>
+              <h2 className="sp-display sp-reel__title">
+                <button onClick={() => go(`work/${proj.id}`)}>{proj.title}</button>
+              </h2>
+              <p className="sp-small sp-reel__desc">{proj.description}</p>
+              <button className="sp-pill sp-pill--dark" onClick={() => go(`work/${proj.id}`)}>
+                Open project
+              </button>
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div className="sp-reel__count" aria-hidden>
+        <RollNumber value={active + 1} pad={2} delay={0.2} />
+        <span>/ {projects.length}</span>
+      </div>
+      <nav className="sp-reel__rail" aria-label="Jump to a project">
+        {projects.map((proj, i) => (
+          <button
+            key={proj.id}
+            className={i === active ? "is-active" : ""}
+            aria-label={proj.title}
+            aria-current={i === active ? "true" : undefined}
+            onClick={() => jump(i)}
+          >
+            <span />
+          </button>
+        ))}
+      </nav>
+      <div className={`sp-reel__hint${active === 0 && !moved ? "" : " is-gone"}`} aria-hidden>
+        Swipe up <span className="i-ph:caret-up-bold" />
+      </div>
+    </div>
+  );
+}
+
 export default function Work({ projectId }: { projectId?: string }) {
   const open = projects.find((p) => p.id === projectId) ?? null;
   const [active, setActive] = useState(() => Math.max(0, projects.findIndex((p) => p.id === projectId)));
   const [hovering, setHovering] = useState(false);
   // Once someone touches or scrolls the page, stop changing the preview under them
   const [engaged, setEngaged] = useState(false);
+  const phone = useMediaQuery("(max-width: 720px)");
 
   // Keep the preview on the project that was last opened
   useEffect(() => {
@@ -109,10 +205,10 @@ export default function Work({ projectId }: { projectId?: string }) {
 
   // Cycle through projects on its own until someone points at the list
   useEffect(() => {
-    if (hovering || engaged || open) return;
+    if (phone || hovering || engaged || open) return;
     const id = window.setInterval(() => setActive((a) => (a + 1) % projects.length), 7000);
     return () => window.clearInterval(id);
-  }, [hovering, engaged, open]);
+  }, [phone, hovering, engaged, open]);
 
   const p = projects[active];
   const openBtn = useMagnetic<HTMLButtonElement>();
@@ -123,6 +219,9 @@ export default function Work({ projectId }: { projectId?: string }) {
       onTouchStart={() => setEngaged(true)}
       onScroll={(e) => e.currentTarget.scrollTop > 0 && setEngaged(true)}
     >
+      {phone ? (
+        <MobileReel active={active} onActive={setActive} />
+      ) : (
       <div className="sp-work__layout">
         <div className="sp-work__list" onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
           <span className="sp-eyebrow">Selected work — {projects.length} projects</span>
@@ -163,6 +262,7 @@ export default function Work({ projectId }: { projectId?: string }) {
           </div>
         </div>
       </div>
+      )}
 
       <ProjectView project={open} />
     </div>
