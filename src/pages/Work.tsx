@@ -98,6 +98,8 @@ export default function Work({ projectId }: { projectId?: string }) {
   const open = projects.find((p) => p.id === projectId) ?? null;
   const [active, setActive] = useState(() => Math.max(0, projects.findIndex((p) => p.id === projectId)));
   const [hovering, setHovering] = useState(false);
+  // Once someone touches or scrolls the page, stop changing the preview under them
+  const [engaged, setEngaged] = useState(false);
 
   // Keep the preview on the project that was last opened
   useEffect(() => {
@@ -107,16 +109,20 @@ export default function Work({ projectId }: { projectId?: string }) {
 
   // Cycle through projects on its own until someone points at the list
   useEffect(() => {
-    if (hovering || open) return;
+    if (hovering || engaged || open) return;
     const id = window.setInterval(() => setActive((a) => (a + 1) % projects.length), 7000);
     return () => window.clearInterval(id);
-  }, [hovering, open]);
+  }, [hovering, engaged, open]);
 
   const p = projects[active];
   const openBtn = useMagnetic<HTMLButtonElement>();
 
   return (
-    <div className="sp sp-work">
+    <div
+      className="sp sp-work"
+      onTouchStart={() => setEngaged(true)}
+      onScroll={(e) => e.currentTarget.scrollTop > 0 && setEngaged(true)}
+    >
       <div className="sp-work__layout">
         <div className="sp-work__list" onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}>
           <span className="sp-eyebrow">Selected work — {projects.length} projects</span>

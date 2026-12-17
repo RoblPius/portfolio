@@ -235,9 +235,13 @@ a { color:inherit; text-decoration:none; }
 .sp-foot__base { grid-column:1/-1; display:flex; justify-content:space-between; gap:12px; padding-top:18px; border-top:1px solid rgba(255,255,255,.1); font-size:11px; color:rgba(255,255,255,.45); }
 
 /* ── Narrow windows and phones ─────────────────────── */
+/* The Work page box is itself the container the rules below measure, so it can't be
+   targeted from inside them: let it scroll with a plain screen-width rule instead */
+@media (max-width:720px) {
+  .sp-work { overflow-y:auto; -webkit-overflow-scrolling:touch; }
+}
 @container (max-width:720px) {
   /* Work: scene on top, details under it, then the project list */
-  .sp-work { overflow-y:auto; }
   .sp-work__layout { grid-template-columns:1fr; grid-template-rows:auto auto; height:auto; }
   .sp-work__list { padding:24px 20px 28px; }
   .sp-work__list ul { max-height:none; }
