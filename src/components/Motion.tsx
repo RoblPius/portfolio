@@ -98,10 +98,11 @@ export function Field({
 }) {
   const items = useMemo(() => fill(images, count), [images, count]);
   return (
-    <div className="m3d m3d--field">
+    <div className="m3d m3d--field" style={{ ["--clear" as string]: clear }}>
       {items.map((img, i) => {
+        // Horizontal position is worked out in CSS from --clear, so small screens can widen the gap
         const side = rnd(i * 3 + 1) > 0.5 ? 1 : -1;
-        const x = side * (clear + rnd(i * 5 + 2) * (56 - clear));
+        const spread = rnd(i * 5 + 2);
         const y = (rnd(i * 7 + 3) - 0.5) * 84;
         return (
           <Card
@@ -109,7 +110,8 @@ export function Field({
             img={img}
             natural
             style={{
-              ["--x" as string]: `${x.toFixed(1)}cqi`,
+              ["--side" as string]: side,
+              ["--spread" as string]: spread.toFixed(3),
               ["--y" as string]: `${y.toFixed(1)}cqh`,
               ["--rot" as string]: `${((rnd(i * 11 + 4) - 0.5) * 26).toFixed(1)}deg`,
               ["--dur" as string]: `${duration}s`,
