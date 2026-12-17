@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { projects } from "~/configs/portfolio";
 import type { Preset, Project } from "~/configs/portfolio";
 import { Lightbox, Motion3D, ease } from "~/components/Motion";
+import { Lines, LoadImg, useMagnetic } from "~/components/Craft";
 import { go } from "~/router";
 
 const PRESET_LABEL: Record<Preset, string> = {
@@ -10,12 +11,13 @@ const PRESET_LABEL: Record<Preset, string> = {
   roll: "Roll",
   grid: "Grid",
   field: "Field",
-  trail: "Trail · move your cursor",
+  trail: "Trail, move your cursor",
   reveal: "Reveal",
 };
 
 function ProjectView({ project }: { project: Project | null }) {
   const [lb, setLb] = useState<number | null>(null);
+  const [origin, setOrigin] = useState<DOMRect | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     setLb(null);
@@ -39,13 +41,16 @@ function ProjectView({ project }: { project: Project | null }) {
             <button className="sp-pill sp-pill--line" onClick={() => go("work")}>
               ← All work
             </button>
-            <span className="sp-eyebrow">
-              {project.category} · {project.year}
+            <span className="sp-eyebrow sp-meta">
+              <span>{project.category}</span>
+              <span>{project.year}</span>
             </span>
           </div>
           <div className="sp-proj__head">
             <div>
-              <h2 className="sp-display sp-proj__title">{project.title}</h2>
+              <h2 key={project.id} className="sp-display sp-proj__title">
+                <Lines lines={[project.title]} delay={0.25} />
+              </h2>
               <dl className="sp-proj__facts">
                 <dt>Role</dt>
                 <dd>{project.role}</dd>
@@ -59,8 +64,16 @@ function ProjectView({ project }: { project: Project | null }) {
           </div>
           <div className="sp-masonry">
             {project.images.map((img, i) => (
-              <button key={img.src} className={img.cutout ? "is-cutout" : ""} onClick={() => setLb(i)}>
-                <img src={img.thumb} alt="" loading="lazy" style={{ aspectRatio: `${img.w} / ${img.h}` }} />
+              <button
+                key={img.src}
+                className={img.cutout ? "is-cutout" : ""}
+                aria-label={`Open image ${i + 1} of ${project.images.length}`}
+                onClick={(e) => {
+                  setOrigin(e.currentTarget.getBoundingClientRect());
+                  setLb(i);
+                }}
+              >
+                <LoadImg src={img.thumb} alt="" loading="lazy" style={{ aspectRatio: `${img.w} / ${img.h}` }} />
               </button>
             ))}
           </div>
@@ -70,11 +83,11 @@ function ProjectView({ project }: { project: Project | null }) {
             </button>
             {next && (
               <button className="sp-pill sp-pill--dark" onClick={() => go(`work/${next.id}`)}>
-                Next: {next.title} <span className="sp-arrow">→</span>
+                Next: {next.title} <span className="sp-arrow" aria-hidden>→</span>
               </button>
             )}
           </div>
-          <Lightbox images={project.images} index={lb} onIndex={setLb} onClose={() => setLb(null)} />
+          <Lightbox images={project.images} index={lb} origin={origin} onIndex={setLb} onClose={() => setLb(null)} />
         </motion.div>
       )}
     </AnimatePresence>
@@ -100,6 +113,7 @@ export default function Work({ projectId }: { projectId?: string }) {
   }, [hovering, open]);
 
   const p = projects[active];
+  const openBtn = useMagnetic<HTMLButtonElement>();
 
   return (
     <div className="sp sp-work">
@@ -137,8 +151,8 @@ export default function Work({ projectId }: { projectId?: string }) {
               </div>
               <p className="sp-small">{p.description}</p>
             </div>
-            <button className="sp-pill sp-pill--dark" onClick={() => go(`work/${p.id}`)}>
-              Open project <span className="sp-arrow">→</span>
+            <button ref={openBtn} className="sp-pill sp-pill--dark sp-magnet" onClick={() => go(`work/${p.id}`)}>
+              Open project <span className="sp-arrow" aria-hidden>→</span>
             </button>
           </div>
         </div>

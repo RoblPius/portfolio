@@ -228,14 +228,40 @@ export function Motion3D({ preset, images }: { preset: Preset; images: Img[] }) 
 export function Lightbox({
   images,
   index,
+  origin,
   onIndex,
   onClose,
 }: {
   images: Img[];
   index: number | null;
+  /** Where the picked thumbnail sits, so the image can grow out of it */
+  origin?: DOMRect | null;
   onIndex: (i: number) => void;
   onClose: () => void;
 }) {
+  // Which way the visitor is paging (0 while opening), so images slide the matching way
+  const dir = useRef(0);
+  const prevIndex = useRef<number | null>(null);
+  if (index !== prevIndex.current) {
+    if (prevIndex.current === null || index === null) dir.current = 0;
+    else dir.current = index > prevIndex.current ? 1 : -1;
+    if (prevIndex.current !== null && index !== null && Math.abs(index - prevIndex.current) > 1) dir.current *= -1;
+    prevIndex.current = index;
+  }
+  const from = (() => {
+    if (dir.current !== 0) return { opacity: 0, x: dir.current * 60, scale: 0.98, filter: "blur(8px)" };
+    if (!origin || typeof document === "undefined") return { opacity: 0, scale: 0.96 };
+    // The lightbox fills the page area under the header, so measure from its centre
+    const area = document.querySelector(".site-main")?.getBoundingClientRect();
+    if (!area) return { opacity: 0, scale: 0.96 };
+    return {
+      opacity: 0,
+      x: origin.left + origin.width / 2 - (area.left + area.width / 2),
+      y: origin.top + origin.height / 2 - (area.top + area.height / 2),
+      scale: 0.35,
+    };
+  })();
+
   useEffect(() => {
     if (index === null) return;
     const onKey = (e: KeyboardEvent) => {
@@ -250,15 +276,21 @@ export function Lightbox({
   return (
     <AnimatePresence>
       {index !== null && images[index] && (
-        <motion.div className="sp-lb" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+        <motion.div
+          className="sp-lb"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: 0.3 } }}
+          exit={{ opacity: 0, transition: { duration: 0.18 } }}
+          onClick={onClose}
+        >
           <motion.img
             key={images[index].src}
             src={images[index].src}
             className={images[index].cutout ? "is-cutout" : ""}
             alt=""
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.4, ease }}
+            initial={from}
+            animate={{ opacity: 1, x: 0, y: 0, scale: 1, filter: "blur(0px)" }}
+            transition={{ duration: dir.current === 0 ? 0.55 : 0.4, ease }}
             onClick={(e) => e.stopPropagation()}
           />
           <button className="sp-lb__btn" style={{ top: 14, right: 14 }} onClick={onClose} aria-label="Close">

@@ -3,21 +3,16 @@ import { motion } from "framer-motion";
 import { profile } from "~/configs/profile";
 import { projects, allImages } from "~/configs/portfolio";
 import { Field, ease, fill } from "~/components/Motion";
+import { BlurSwap, Lines, RollNumber, useMagnetic } from "~/components/Craft";
 import { go } from "~/router";
 
 function RotatingWord({ words }: { words: string[] }) {
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    const id = window.setInterval(() => setIndex((i) => (i + 1) % words.length), 2400);
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % words.length), 2600);
     return () => window.clearInterval(id);
   }, [words.length]);
-  return (
-    <span className="sp-rotator">
-      <span key={index} className="sp-enter-up">
-        {words[index]}
-      </span>
-    </span>
-  );
+  return <BlurSwap value={words[index]} />;
 }
 
 // One strong image from each project, then the rest, so the field shows range
@@ -29,12 +24,15 @@ const heroImages = (() => {
 
 const pieces = projects.reduce((n, p) => n + p.images.length, 0);
 
+// Supporting blocks sharpen in place; only the headlines rise
+const appear = (delay: number) => ({
+  initial: { opacity: 0, filter: "blur(6px)" },
+  animate: { opacity: 1, filter: "blur(0px)" },
+  transition: { duration: 0.8, delay, ease },
+});
+
 export default function Intro() {
-  const appear = (delay: number) => ({
-    initial: { opacity: 0, y: 22 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.9, delay, ease },
-  });
+  const workBtn = useMagnetic<HTMLButtonElement>();
 
   return (
     <div className="sp">
@@ -44,49 +42,59 @@ export default function Intro() {
 
         <div className="sp-intro__top">
           <div>
-            <motion.h1 className="sp-display sp-intro__name" {...appear(0.05)}>
-              Hi, I'm
-              <br />
-              {profile.name}
-            </motion.h1>
-            <motion.div className="sp-status" {...appear(0.25)}>
-              <span className="sp-pulse" /> {profile.availability}
+            <h1 className="sp-display sp-intro__name">
+              <Lines lines={["Hi, I'm", profile.name]} delay={0.05} />
+            </h1>
+            <motion.div className="sp-status" {...appear(0.45)}>
+              <span className="sp-dot" /> {profile.availability}
             </motion.div>
           </div>
-          <motion.div className="sp-intro__right" {...appear(0.15)}>
+          <div className="sp-intro__right">
             <p className="sp-display">
-              Designing
-              <br />
-              <span className="sp-paren">(</span>
-              <RotatingWord words={profile.rotatingWords} />
-              <span className="sp-paren">)</span>
+              <Lines
+                delay={0.2}
+                lines={[
+                  "Designing",
+                  <>
+                    <span className="sp-paren">(</span>
+                    <RotatingWord words={profile.rotatingWords} />
+                    <span className="sp-paren">)</span>
+                  </>,
+                ]}
+              />
             </p>
-          </motion.div>
+          </div>
         </div>
 
         <div className="sp-intro__bottom">
-          <motion.div className="sp-intro__copy" {...appear(0.35)}>
+          <motion.div className="sp-intro__copy" {...appear(0.5)}>
             <p className="sp-small" style={{ margin: 0 }}>
               {profile.role} and founder of {profile.studio}. {profile.intro}
             </p>
             <div className="sp-intro__stats">
               <div>
-                <b>{projects.length}</b>
+                <b>
+                  <RollNumber value={projects.length} delay={0.7} />
+                </b>
                 <span className="sp-eyebrow">projects</span>
               </div>
               <div>
-                <b>{pieces}+</b>
+                <b>
+                  <RollNumber value={pieces} delay={0.8} />
+                </b>
                 <span className="sp-eyebrow">pieces</span>
               </div>
               <div>
-                <b>{profile.specialisms.length}</b>
+                <b>
+                  <RollNumber value={profile.specialisms.length} delay={0.9} />
+                </b>
                 <span className="sp-eyebrow">disciplines</span>
               </div>
             </div>
           </motion.div>
-          <motion.div className="sp-intro__ctas" {...appear(0.45)}>
-            <button className="sp-pill sp-pill--dark" onClick={() => go("work")}>
-              See the work <span className="sp-arrow">→</span>
+          <motion.div className="sp-intro__ctas" {...appear(0.6)}>
+            <button ref={workBtn} className="sp-pill sp-pill--dark sp-magnet" onClick={() => go("work")}>
+              See the work <span className="sp-arrow" aria-hidden>→</span>
             </button>
             <button className="sp-pill sp-pill--line" onClick={() => go("say-hi")}>
               Say hi

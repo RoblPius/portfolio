@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { useRoute } from "~/router";
 import type { Page } from "~/router";
 import Intro from "~/pages/Intro";
@@ -10,24 +11,55 @@ const NAV: { page: Page; label: string; href: string }[] = [
   { page: "say-hi", label: "Say hi", href: "#/say-hi" },
 ];
 
+/** Tabs with one dark pill that glides to whichever page is open. */
+function Nav({ page }: { page: Page }) {
+  const links = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = links.current[page];
+      if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth });
+    };
+    place();
+    window.addEventListener("resize", place);
+    document.fonts?.ready.then(place);
+    return () => window.removeEventListener("resize", place);
+  }, [page]);
+
+  return (
+    <nav className="site-nav" aria-label="Main">
+      {pill && (
+        <span
+          className="site-nav__pill"
+          aria-hidden
+          style={{ transform: `translateX(${pill.x}px)`, width: pill.w }}
+        />
+      )}
+      {NAV.map((item) => (
+        <a
+          key={item.page}
+          ref={(el) => {
+            links.current[item.page] = el;
+          }}
+          href={item.href}
+          className={page === item.page ? "is-active" : ""}
+          aria-current={page === item.page ? "page" : undefined}
+        >
+          {item.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 export default function App() {
   const route = useRoute();
 
   return (
     <>
       <header className="site-header">
-        <nav className="site-nav" aria-label="Main">
-          {NAV.map((item) => (
-            <a
-              key={item.page}
-              href={item.href}
-              className={route.page === item.page ? "is-active" : ""}
-              aria-current={route.page === item.page ? "page" : undefined}
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
+        <Nav page={route.page} />
       </header>
 
       <main className="site-main">

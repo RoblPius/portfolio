@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { motion } from "framer-motion";
 import { profile, services } from "~/configs/profile";
 import { allImages } from "~/configs/portfolio";
-import { Field, ease, fill } from "~/components/Motion";
+import { Field, fill } from "~/components/Motion";
+import { BlurSwap, DrawCheck, Lines, useMagnetic, useToast } from "~/components/Craft";
 import { go } from "~/router";
 
 const heroImages = fill(
@@ -11,13 +11,29 @@ const heroImages = fill(
   18
 );
 
+type FieldName = "name" | "email" | "details";
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function check(form: FormData): Partial<Record<FieldName, string>> {
+  const errors: Partial<Record<FieldName, string>> = {};
+  if (!String(form.get("name")).trim()) errors.name = "Add your name";
+  if (!EMAIL.test(String(form.get("email")).trim())) errors.email = "Enter a valid email";
+  if (!String(form.get("details")).trim()) errors.details = "Tell me a little about it";
+  return errors;
+}
+
 export default function SayHi() {
   const [copied, setCopied] = useState(false);
+  const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
+  const [sent, setSent] = useState(false);
+  const [toast, showToast] = useToast();
+  const mailBtn = useMagnetic<HTMLAnchorElement>();
 
   const copyEmail = async () => {
     try {
       await navigator.clipboard.writeText(profile.email);
       setCopied(true);
+      showToast("Email copied");
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       window.location.href = `mailto:${profile.email}`;
@@ -27,14 +43,43 @@ export default function SayHi() {
   // Opens the visitor's own mail app with the note filled in
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const name = String(form.get("name"));
-    const email = String(form.get("email"));
-    const details = String(form.get("details"));
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
+    const found = check(form);
+    setErrors(found);
+    if (Object.keys(found).length > 0) {
+      // Shake each field that needs fixing; every swing is smaller than the last
+      for (const name of Object.keys(found)) {
+        const el = (formEl.elements.namedItem(name) as HTMLElement | null)?.closest("label");
+        el?.animate(
+          [0, -9, 8, -6, 4, -2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+          { duration: 420, easing: "ease-out" }
+        );
+      }
+      (formEl.elements.namedItem(Object.keys(found)[0]) as HTMLElement | null)?.focus();
+      return;
+    }
+    const name = String(form.get("name")).trim();
+    const email = String(form.get("email")).trim();
+    const details = String(form.get("details")).trim();
     const subject = encodeURIComponent(`Portfolio enquiry from ${name}`);
-    const body = encodeURIComponent(`${details}\n\n— ${name} (${email})`);
+    const body = encodeURIComponent(`${details}\n\n${name} (${email})`);
+    setSent(true);
+    window.setTimeout(() => setSent(false), 3200);
     window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
   };
+
+  // Clear a field's error as soon as it is being fixed
+  const clearError = (name: FieldName) => errors[name] && setErrors((e) => ({ ...e, [name]: undefined }));
+
+  const field = (name: FieldName, input: JSX.Element) => (
+    <label className={`sp-field${errors[name] ? " is-invalid" : ""}`}>
+      {input}
+      <span className="sp-field__error" aria-live="polite">
+        {errors[name] ?? ""}
+      </span>
+    </label>
+  );
 
   return (
     <div className="sp">
@@ -42,26 +87,32 @@ export default function SayHi() {
         <Field images={heroImages} count={18} duration={15} clear={30} />
         <div className="sp-intro__fade" />
         <div className="sp-connect__center">
-          <motion.h2
-            className="sp-display sp-connect__title"
-            initial={{ opacity: 0, y: 26 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, ease }}
-          >
-            Got a brief?
-            <br />
-            Let's make it <span className="sp-paren">(</span>move<span className="sp-paren">)</span>
-          </motion.h2>
-          <p className="sp-small" style={{ marginTop: 14, fontSize: 13 }}>
+          <h2 className="sp-display sp-connect__title">
+            <Lines
+              lines={[
+                "Got a brief?",
+                <>
+                  Let's make it <span className="sp-paren">(</span>move<span className="sp-paren">)</span>
+                </>,
+              ]}
+            />
+          </h2>
+          <p className="sp-small sp-fade-in" style={{ marginTop: 14, fontSize: 13 }}>
             Hiring, collaborating, or sitting on a half-formed idea? Replies usually land within a day or two.
           </p>
-          <div className="sp-connect__ctas">
-            <a className="sp-pill sp-pill--dark" href={`mailto:${profile.email}`}>
-              {profile.email} <span className="sp-arrow">→</span>
+          <div className="sp-connect__ctas sp-fade-in">
+            <a ref={mailBtn} className="sp-pill sp-pill--dark sp-magnet" href={`mailto:${profile.email}`}>
+              {profile.email}
             </a>
-            <button className="sp-pill sp-pill--line" onClick={copyEmail}>
-              <span className={copied ? "i-ph:check-bold" : "i-ph:copy"} />
-              {copied ? "Copied" : "Copy email"}
+            <button
+              className={`sp-pill sp-pill--line${copied ? " is-confirmed" : ""}`}
+              onClick={copyEmail}
+            >
+              <span className="sp-icon-swap" aria-hidden>
+                <span className={copied ? "i-ph:copy is-hidden" : "i-ph:copy"} />
+                <span className={copied ? "i-ph:check-bold" : "i-ph:check-bold is-hidden"} />
+              </span>
+              <BlurSwap value={copied ? "Copied" : "Copy email"} />
             </button>
           </div>
         </div>
@@ -74,18 +125,33 @@ export default function SayHi() {
             <br />
             It goes straight to {profile.name}.
           </h3>
-          <form onSubmit={submit}>
-            <label className="sp-field">
-              <input name="name" required autoComplete="name" placeholder="Your name" />
-            </label>
-            <label className="sp-field">
-              <input name="email" type="email" required autoComplete="email" placeholder="Email" />
-            </label>
-            <label className="sp-field">
-              <textarea name="details" required rows={2} placeholder="Role, project or question" />
-            </label>
+          <form onSubmit={submit} noValidate>
+            {field(
+              "name",
+              <input name="name" autoComplete="name" placeholder="Your name" onInput={() => clearError("name")} />
+            )}
+            {field(
+              "email",
+              <input
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="Email"
+                onInput={() => clearError("email")}
+              />
+            )}
+            {field(
+              "details",
+              <textarea
+                name="details"
+                rows={2}
+                placeholder="Role, project or question"
+                onInput={() => clearError("details")}
+              />
+            )}
             <button className="sp-pill sp-pill--light" type="submit" style={{ marginTop: 6 }}>
-              Send message <span className="sp-arrow">→</span>
+              {sent && <DrawCheck />}
+              <BlurSwap value={sent ? "Opening your mail app" : "Send message"} />
             </button>
           </form>
         </div>
@@ -95,13 +161,13 @@ export default function SayHi() {
             {profile.socials.map((s) => (
               <li key={s.label}>
                 <a href={s.href} target="_blank" rel="noreferrer">
-                  {s.label} ↗
+                  {s.label} <span className="sp-ext">↗</span>
                 </a>
               </li>
             ))}
             <li>
               <a href={profile.resumeUrl} target="_blank" rel="noreferrer">
-                Résumé (PDF) ↗
+                Résumé (PDF) <span className="sp-ext">↗</span>
               </a>
             </li>
           </ul>
@@ -113,17 +179,18 @@ export default function SayHi() {
               <li key={s.title}>{s.title}</li>
             ))}
             <li>
-              <button onClick={() => go("work")}>See the work →</button>
+              <button onClick={() => go("work")}>See the work</button>
             </li>
           </ul>
         </div>
         <div className="sp-foot__base">
           <span>
-            {profile.studio} · {profile.location}
+            {profile.studio}, {profile.location}
           </span>
           <span>Designed to move © {new Date().getFullYear()}</span>
         </div>
       </footer>
+      {toast}
     </div>
   );
 }
